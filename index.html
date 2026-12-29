@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Children's Book</title>
+  <style>
+    :root {
+      --bg-desk: #2c2623;
+      --bg-desk-2: #1f1a18;
+      --cover-color: #3f5d4d;
+      --cover-dark: #2c4337;
+      --paper: #fdfaf3;
+      --accent: #e09f3e;
+      --text: #f6f1e9;
+      --muted: #b9afa5;
+
+      /* Sized specifically for 1728 x 2304 px (exact 3:4 ratio) */
+      --page-h: min(76vh, 640px);
+      --page-w: calc(var(--page-h) * 0.75);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 35%, #3d3430 0%, var(--bg-desk) 45%, var(--bg-desk-2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 20px;
+      background: rgba(20, 17, 15, 0.72);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+    }
+
+    button:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+    button.active {
+      background: var(--cover-color);
+      border-color: #6b917c;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 32px;
+    }
+
+    .scene {
+      perspective: 2400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: calc(var(--page-h) + 32px);
+    }
+
+    .book-wrapper {
+      position: relative;
+      width: calc(var(--page-w) * 2);
+      height: var(--page-h);
+      transition: transform 0.85s cubic-bezier(0.25, 0.8, 0.25, 1);
+      transform-style: preserve-3d;
+    }
+
+    /* Closed front cover sits centered */
+    .book-wrapper.closed {
+      transform: translateX(calc(var(--page-w) * -0.5));
+    }
+
+    /* Closed back cover sits centered */
+    .book-wrapper.back-closed {
+      transform: translateX(calc(var(--page-w) * 0.5));
+    }
+
+    /* Single-page view mode */
+    body.single-view {
+      --page-h: min(76vh, 680px);
+      --page-w: min(88vw, calc(var(--page-h) * 0.75));
+    }
+    body.single-view .book-wrapper {
+      width: var(--page-w);
+      height: calc(var(--page-w) * 4 / 3);
+      max-height: 78vh;
+      transform: none !important;
+    }
+
+    .book-shadow {
+      position: absolute;
+      inset: 14px -8px -18px -8px;
+      background: rgba(0, 0, 0, 0.48);
+      filter: blur(22px);
+      border-radius: 18px;
+      z-index: -1;
+      transition: all 0.85s ease;
+    }
+    .book-wrapper.closed .book-shadow {
+      left: calc(var(--page-w) + 6px);
+      right: -12px;
+    }
+    .book-wrapper.back-closed .book-shadow {
+      left: -12px;
+      right: calc(var(--page-w) + 6px);
+    }
+
+    .cover-board {
+      position: absolute;
+      inset: -8px;
+      background: linear-gradient(135deg, var(--cover-color), var(--cover-dark));
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.08), 0 18px 40px rgba(0,0,0,0.45);
+      transition: all 0.85s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .book-wrapper.closed .cover-board {
+      left: calc(var(--page-w) - 8px);
+      border-radius: 4px 12px 12px 4px;
+    }
+    .book-wrapper.back-closed .cover-board {
+      right: calc(var(--page-w) - 8px);
+      border-radius: 12px 4px 4px 12px;
+    }
+    body.single-view .cover-board { left: -8px !important; right: -8px !important; }
+
+    .spread {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      transform-style: preserve-3d;
+    }
+
+    .page-slot {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      background: var(--paper);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page-slot.left {
+      border-radius: 6px 0 0 6px;
+      box-shadow: inset -18px 0 28px rgba(0,0,0,0.12);
+    }
+    .page-slot.right {
+      border-radius: 0 6px 6px 0;
+      box-shadow: inset 18px 0 28px rgba(0,0,0,0.12);
+    }
+
+    body.single-view .page-slot.left { display: none; }
+    body.single-view .page-slot.right {
+      width: 100%;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    /* Perfect fit for 1728 x 2304 (3:4) */
+    .page-slot img, .leaf-face img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: var(--paper);
+    }
+
+    .spine-crease {
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 28px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.22) 50%, rgba(0,0,0,0) 100%);
+      pointer-events: none;
+      z-index: 6;
+      transition: opacity 0.4s;
+    }
+    .book-wrapper.closed .spine-crease,
+    .book-wrapper.back-closed .spine-crease,
+    body.single-view .spine-crease { opacity: 0; }
+
+    /* Front cover leaf that swings open to reveal Page 1 (back of cover) and Page 2 (right slot) */
+    .front-cover-leaf {
+      position: absolute;
+      top: 0; right: 0;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.35, 0.05, 0.2, 1);
+      z-index: 12;
+      cursor: pointer;
+    }
+    .front-cover-leaf.open {
+      transform: rotateY(-180deg);
+      pointer-events: none;
+    }
+    body.single-view .front-cover-leaf { width: 100%; }
+
+    .leaf-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 0 8px 8px 0;
+      overflow: hidden;
+      background: var(--cover-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .leaf-face.front {
+      box-shadow:
+        inset 14px 0 22px rgba(0,0,0,0.35),
+        inset -2px 0 6px rgba(255,255,255,0.12),
+        8px 10px 24px rgba(0,0,0,0.35);
+    }
+    .leaf-face.front::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; left: 14px;
+      width: 2px;
+      background: rgba(0,0,0,0.28);
+      box-shadow: 2px 0 4px rgba(255,255,255,0.08);
+      pointer-events: none;
+    }
+    .leaf-face.back {
+      transform: rotateY(180deg);
+      background: var(--paper);
+      border-radius: 8px 0 0 8px;
+      box-shadow: inset -18px 0 26px rgba(0,0,0,0.14);
+    }
+
+    .open-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 17, 15, 0.78);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      pointer-events: none;
+      white-space: nowrap;
+      animation: float 2.4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-5px); }
+    }
+
+    .flip-overlay {
+      position: absolute;
+      top: 0; right: 0;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      z-index: 15;
+      pointer-events: none;
+    }
+    body.single-view .flip-overlay { width: 100%; }
+    .flip-overlay.turning-next { animation: flipNext 0.65s cubic-bezier(0.4, 0.0, 0.2, 1) forwards; }
+    .flip-overlay.turning-prev { animation: flipPrev 0.65s cubic-bezier(0.4, 0.0, 0.2, 1) forwards; }
+    @keyframes flipNext { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+    @keyframes flipPrev { from { transform: rotateY(-180deg); } to { transform: rotateY(0deg); } }
+
+    .controls {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(20, 17, 15, 0.65);
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .page-indicator {
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-width: 130px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media print {
+      header, .controls, .open-hint, main { display: none !important; }
+      body { background: white !important; }
+      .print-pages { display: block !important; }
+      .print-page {
+        page-break-after: always;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .print-page img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    }
+    .print-pages { display: none; }
+
+    @media (max-width: 760px) {
+      :root {
+        --page-w: 44vw;
+        --page-h: calc(var(--page-w) * 4 / 3);
+      }
+      header { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>📖</span>
+      <span id="bookTitle">My Children's Book</span>
+    </div>
+    <div class="toolbar">
+      <button id="coverBtn">Front Cover</button>
+      <button id="viewBtn">View: Spread</button>
+      <button id="printBtn">Print / PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="scene" id="scene">
+      <div class="book-wrapper closed" id="bookWrapper">
+        <div class="book-shadow"></div>
+        <div class="cover-board"></div>
+
+        <div class="spread">
+          <div class="page-slot left" id="leftSlot"></div>
+          <div class="page-slot right" id="rightSlot"></div>
+          <div class="spine-crease"></div>
+        </div>
+
+        <div class="front-cover-leaf" id="frontCover" title="Click to open book">
+          <div class="leaf-face front" id="coverFrontFace"></div>
+          <div class="leaf-face back" id="coverBackFace"></div>
+        </div>
+
+        <div id="flipContainer"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="prevBtn">← Prev</button>
+      <span class="page-indicator" id="pageIndicator">Front Cover</span>
+      <button id="nextBtn">Next →</button>
+    </div>
+  </main>
+
+  <div class="print-pages" id="printPages"></div>
+
+  <script>
+    // =========================================================================
+    // EASY UPLOAD CONFIG — Put your 1728 x 2304 px images in the "images" folder
+    // =========================================================================
+    const BOOK_CONFIG = {
+      title: "My Children's Book",
+
+      // 1. Front Cover (shown when the book starts closed)
+      frontCover: "images/cover.jpg",
+
+      // 2. Story Pages (Page 1 & 2 open side-by-side right after the cover)
+      pages: [
+        "images/page-01.jpg",
+        "images/page-02.jpg",
+        "images/page-03.jpg",
+        "images/page-04.jpg",
+        "images/page-05.jpg",
+        "images/page-06.jpg",
+        // Add more pages anytime like this:
+        // "images/page-07.jpg",
+        // "images/page-08.jpg",
+      ],
+
+      // 3. Back Cover (optional — leave as "" if you don't have one)
+      backCover: "images/back-cover.jpg"
+    };
+    // =========================================================================
+
+    const ALL_PAGES = [
+      BOOK_CONFIG.frontCover,
+      ...BOOK_CONFIG.pages.filter(Boolean),
+      ...(BOOK_CONFIG.backCover ? [BOOK_CONFIG.backCover] : [])
+    ];
+
+    let isClosed = true;        // Always starts closed on Front Cover
+    let isBackClosed = false;
+    let isSingleView = false;
+    let spreadLeftIndex = 1;    // 1 = Page 1 (left), 2 = Page 2 (right)
+    let singleIndex = 1;
+    let isFlipping = false;
+
+    const bookWrapper = document.getElementById('bookWrapper');
+    const frontCover = document.getElementById('frontCover');
+    const coverFrontFace = document.getElementById('coverFrontFace');
+    const coverBackFace = document.getElementById('coverBackFace');
+    const leftSlot = document.getElementById('leftSlot');
+    const rightSlot = document.getElementById('rightSlot');
+    const flipContainer = document.getElementById('flipContainer');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    document.title = BOOK_CONFIG.title;
+    document.getElementById('bookTitle').textContent = BOOK_CONFIG.title;
+
+    function imgTag(src) {
+      if (!src) return '';
+      return `<img src="${src}" alt="Book page" draggable="false" />`;
+    }
+
+    function renderBook() {
+      bookWrapper.classList.toggle('closed', isClosed);
+      bookWrapper.classList.toggle('back-closed', isBackClosed && !isSingleView);
+      frontCover.classList.toggle('open', !isClosed);
+
+      // Front of cover = cover.jpg | Back of cover (when flipped open) = Page 1
+      coverFrontFace.innerHTML = imgTag(ALL_PAGES[0]) + (isClosed ? `<div class="open-hint">Click to Open Book →</div>` : '');
+      coverBackFace.innerHTML = imgTag(ALL_PAGES[1]);
+
+      if (isSingleView) {
+        leftSlot.innerHTML = '';
+        rightSlot.innerHTML = imgTag(ALL_PAGES[singleIndex]);
+      } else if (isBackClosed) {
+        leftSlot.innerHTML = imgTag(ALL_PAGES[ALL_PAGES.length - 1]);
+        rightSlot.innerHTML = '';
+      } else {
+        leftSlot.innerHTML = imgTag(ALL_PAGES[spreadLeftIndex]);
+        rightSlot.innerHTML = imgTag(ALL_PAGES[spreadLeftIndex + 1]);
+      }
+
+      const hasBack = Boolean(BOOK_CONFIG.backCover);
+      if (isClosed) {
+        pageIndicator.textContent = "Front Cover";
+        prevBtn.disabled = true;
+        nextBtn.disabled = ALL_PAGES.length <= 1;
+      } else if (isBackClosed) {
+        pageIndicator.textContent = "Back Cover";
+        prevBtn.disabled = false;
+        nextBtn.disabled = true;
+      } else if (isSingleView) {
+        if (hasBack && singleIndex === ALL_PAGES.length - 1) {
+          pageIndicator.textContent = "Back Cover";
+        } else {
+          pageIndicator.textContent = `Page ${singleIndex} / ${BOOK_CONFIG.pages.length}`;
+        }
+        prevBtn.disabled = false;
+        nextBtn.disabled = singleIndex >= ALL_PAGES.length - 1;
+      } else {
+        const lastStoryIdx = ALL_PAGES.length - (hasBack ? 2 : 1);
+        const leftStory = spreadLeftIndex;
+        const rightStory = Math.min(spreadLeftIndex + 1, lastStoryIdx);
+        pageIndicator.textContent = leftStory < rightStory
+          ? `Pages ${leftStory}–${rightStory}`
+          : `Page ${leftStory}`;
+        prevBtn.disabled = false;
+        nextBtn.disabled = !hasBack && (spreadLeftIndex + 2 >= ALL_PAGES.length);
+      }
+
+      document.getElementById('printPages').innerHTML = ALL_PAGES
+        .map(p => `<div class="print-page"><img src="${p}" /></div>`)
+        .join('');
+    }
+
+    function openBook() {
+      if (!isClosed) return;
+      isClosed = false;
+      isBackClosed = false;
+      spreadLeftIndex = 1; // Opens directly to Page 1 (left) & Page 2 (right)
+      singleIndex = 1;
+      renderBook();
+    }
+
+    function closeToFront() {
+      isClosed = true;
+      isBackClosed = false;
+      renderBook();
+    }
+
+    function animateTurn(direction, frontSrc, backSrc) {
+      if (isFlipping) return;
+      isFlipping = true;
+      const leaf = document.createElement('div');
+      leaf.className = `flip-overlay ${direction === 'next' ? 'turning-next' : 'turning-prev'}`;
+      leaf.innerHTML = `
+        <div class="leaf-face front" style="background:var(--paper)">${imgTag(frontSrc)}</div>
+        <div class="leaf-face back">${imgTag(backSrc)}</div>
+      `;
+      flipContainer.innerHTML = '';
+      flipContainer.appendChild(leaf);
+      setTimeout(() => {
+        flipContainer.innerHTML = '';
+        isFlipping = false;
+      }, 650);
+    }
+
+    function goNext() {
+      if (isClosed) { openBook(); return; }
+      if (isBackClosed) return;
+
+      if (isSingleView) {
+        if (singleIndex >= ALL_PAGES.length - 1) return;
+        const curr = ALL_PAGES[singleIndex];
+        singleIndex++;
+        renderBook();
+        animateTurn('next', curr, ALL_PAGES[singleIndex]);
+      } else {
+        const hasBack = Boolean(BOOK_CONFIG.backCover);
+        const lastStoryIdx = ALL_PAGES.length - (hasBack ? 2 : 1);
+
+        if (spreadLeftIndex + 2 <= lastStoryIdx) {
+          const currRight = ALL_PAGES[spreadLeftIndex + 1];
+          const nextLeft = ALL_PAGES[spreadLeftIndex + 2];
+          spreadLeftIndex += 2;
+          renderBook();
+          animateTurn('next', currRight, nextLeft);
+        } else if (hasBack) {
+          isBackClosed = true;
+          renderBook();
+        }
+      }
+    }
+
+    function goPrev() {
+      if (isClosed) return;
+
+      if (isBackClosed) {
+        isBackClosed = false;
+        renderBook();
+        return;
+      }
+
+      if (isSingleView) {
+        if (singleIndex <= 1) { closeToFront(); return; }
+        const prev = ALL_PAGES[singleIndex - 1];
+        const curr = ALL_PAGES[singleIndex];
+        singleIndex--;
+        renderBook();
+        animateTurn('prev', prev, curr);
+      } else {
+        if (spreadLeftIndex <= 1) { closeToFront(); return; }
+        const prevRight = ALL_PAGES[spreadLeftIndex - 1];
+        const currLeft = ALL_PAGES[spreadLeftIndex];
+        spreadLeftIndex = Math.max(1, spreadLeftIndex - 2);
+        renderBook();
+        animateTurn('prev', prevRight, currLeft);
+      }
+    }
+
+    frontCover.addEventListener('click', openBook);
+    nextBtn.addEventListener('click', goNext);
+    prevBtn.addEventListener('click', goPrev);
+    document.getElementById('coverBtn').addEventListener('click', closeToFront);
+
+    document.getElementById('viewBtn').addEventListener('click', (e) => {
+      isSingleView = !isSingleView;
+      document.body.classList.toggle('single-view', isSingleView);
+      e.target.textContent = isSingleView ? 'View: Single' : 'View: Spread';
+      e.target.classList.toggle('active', isSingleView);
+      renderBook();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goNext(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('scene').addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    document.getElementById('scene').addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) goNext();
+      if (dx > 45) goPrev();
+    }, { passive: true });
+
+    renderBook();
+  </script>
+</body>
+</html>
