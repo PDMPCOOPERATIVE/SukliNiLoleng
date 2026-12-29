@@ -186,10 +186,21 @@
     .page-slot.left {
       border-radius: 6px 0 0 6px;
       box-shadow: inset -18px 0 28px rgba(0,0,0,0.12);
-    }
-    .page-slot.right {
+.page-slot.right {
       border-radius: 0 6px 6px 0;
       box-shadow: inset 18px 0 28px rgba(0,0,0,0.12);
+    }
+
+    /* Paste it right here: */
+    .book-wrapper.closed .page-slot.left,
+    .book-wrapper.back-closed .page-slot.right {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .book-wrapper.closed .spread {
+      visibility: hidden;
     }
 
     body.single-view .page-slot.left { display: none; }
@@ -197,15 +208,6 @@
       width: 100%;
       border-radius: 8px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-    }
-
-    /* Perfect fit for 1728 x 2304 (3:4) */
-    .page-slot img, .leaf-face img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-      background: var(--paper);
     }
 
     .spine-crease {
