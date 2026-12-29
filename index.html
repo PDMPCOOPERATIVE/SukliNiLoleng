@@ -470,7 +470,7 @@
       bookWrapper.classList.toggle('back-closed', isBackClosed && !isSingleView);
       frontCover.classList.toggle('open', !isClosed);
 
-      // Front of cover = cover.jpg | Back of cover (when flipped open) = Page 1
+      // Front of  = cover.jpeg | Back of cover (when flipped open) = Page 1
       coverFrontFace.innerHTML = imgTag(ALL_PAGES[0]) + (isClosed ? `<div class="open-hint">Click to Open Book →</div>` : '');
       coverBackFace.innerHTML = imgTag(ALL_PAGES[1]);
 
