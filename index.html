@@ -186,12 +186,14 @@
     .page-slot.left {
       border-radius: 6px 0 0 6px;
       box-shadow: inset -18px 0 28px rgba(0,0,0,0.12);
-.page-slot.right {
+    }
+
+    .page-slot.right {
       border-radius: 0 6px 6px 0;
       box-shadow: inset 18px 0 28px rgba(0,0,0,0.12);
     }
 
-    /* Paste it right here: */
+    /* Hide the extra peeking page when the book is closed */
     .book-wrapper.closed .page-slot.left,
     .book-wrapper.back-closed .page-slot.right {
       opacity: 0;
@@ -208,6 +210,15 @@
       width: 100%;
       border-radius: 8px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    /* Keeps 1728 x 2304 (3:4) images fitted inside each page */
+    .page-slot img, .leaf-face img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: var(--paper);
     }
 
     .spine-crease {
@@ -403,7 +414,7 @@
 
   <script>
     // =========================================================================
-    // EASY UPLOAD CONFIG — Put your 1728 x 2304 px images in the "images" folder
+    // EASY UPLOAD CONFIG — Put your 1728 x 2304 px images in the same folder
     // =========================================================================
     const BOOK_CONFIG = {
       title: "My Children's Book",
@@ -425,9 +436,6 @@
         "page-10.jpeg",
         "page-11.jpeg",
         "page-12.jpeg",
-        // Add more pages anytime like this:
-        // "page-07.jpeg",
-        // "page-08.jpeg",
       ],
 
       // 3. Back Cover (optional — leave as "" if you don't have one)
@@ -472,7 +480,7 @@
       bookWrapper.classList.toggle('back-closed', isBackClosed && !isSingleView);
       frontCover.classList.toggle('open', !isClosed);
 
-      // Front of  = cover.jpeg | Back of cover (when flipped open) = Page 1
+      // Front of cover = cover.jpeg | Back of cover (when flipped open) = Page 1
       coverFrontFace.innerHTML = imgTag(ALL_PAGES[0]) + (isClosed ? `<div class="open-hint">Click to Open Book →</div>` : '');
       coverBackFace.innerHTML = imgTag(ALL_PAGES[1]);
 
